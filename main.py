@@ -10,6 +10,7 @@ if __name__ == '__main__':
     try:
         sent_list = []
         ADMIN = 'zachary'
+        ALERT_ADMIN_ON_SUCCESS = False
         DRY_RUN = '--dry-run' in argv
         DEBUG = '--debug' in argv
 
@@ -27,8 +28,8 @@ if __name__ == '__main__':
             above = temperature.above_user_max(name, forecast)
 
             if len(below) or len(above):
-                min = temperature.user_min(name)
-                max = temperature.user_max(name)
+                min_temp = temperature.user_min(name)
+                max_temp = temperature.user_max(name)
 
                 title = 'ZW Automated Weather Warning'
                 msg = ''
@@ -37,22 +38,22 @@ if __name__ == '__main__':
 
                 plural = '' if len(below) == 1 else 's'
                 if len(below) == forecast_num_days:
-                    msg += f'Low{plural} at or below {min}F {daytext}.'
+                    msg += f'Low{plural} at or below {min_temp}F {daytext}.'
                 elif len(below) / forecast_num_days >= 0.7:
-                    msg += f'Low{plural} at or below {min}F {daytext}, EXCEPT FOR:\n' + \
+                    msg += f'Low{plural} at or below {min_temp}F {daytext}, EXCEPT FOR:\n' + \
                         '\n'.join(temperature.above_user_min(name, forecast))
-                elif len(below):
-                    msg += f'Low{plural} at or below {min}F on:\n' + \
+                elif len(below) > 0:
+                    msg += f'Low{plural} at or below {min_temp}F on:\n' + \
                         '\n'.join(below)
 
                 plural = '' if len(above) == 1 else 's'
                 if len(above) == forecast_num_days:
-                    msg += f'High{plural} at or above {max}F {daytext}.'
+                    msg += f'High{plural} at or above {max_temp}F {daytext}.'
                 elif len(above) / forecast_num_days >= 0.7:
-                    msg += f'High{plural} at or above {max}F {daytext}, EXCEPT FOR:\n' + \
+                    msg += f'High{plural} at or above {max_temp}F {daytext}, EXCEPT FOR:\n' + \
                         '\n'.join(temperature.below_user_max(name, forecast))
-                elif len(above):
-                    msg += f'High{plural} at or above {max}F on:\n' + \
+                elif len(above) > 0:
+                    msg += f'High{plural} at or above {max_temp}F on:\n' + \
                         '\n'.join(above)
                 msg += '\nChecking local forecasts is recommended.'
 
@@ -65,7 +66,7 @@ if __name__ == '__main__':
                     print(name)
                     print(msg)
 
-        if len(sent_list) and not DRY_RUN:
+        if len(sent_list) > 0 and not DRY_RUN and ALERT_ADMIN_ON_SUCCESS:
             msg = 'Sent alerts to ' + ', '.join(sent_list)
             alerts.notify(ADMIN, 'Weather Alert Log:', msg, debug=DEBUG)
 
